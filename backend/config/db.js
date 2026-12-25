@@ -1,13 +1,31 @@
 const mongoose = require("mongoose");
-require("dotenv").config();
-const connectDB = async () => {
-  try {
-     await mongoose.connect(process.env.MONGO_URI);
 
-    console.log(`MongoDB Connected`);
-  } catch (error) {
-    console.log(`Database Error: ${error.message}`);
+let cached = global.mongoose;
+if (!cached) {
+  cached = global.mongoose = { conn: null, promise: null };
+}
+
+const connectDB = async () => {
+  if (cached.conn) {
+    return cached.conn;
   }
+
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(process.env.MONGO_URI, {
+        bufferCommands: false,
+      })
+      .then((mongooseInstance) => mongooseInstance);
+  }
+
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
+
+  return cached.conn;
 };
 
 module.exports = connectDB;

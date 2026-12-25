@@ -14,9 +14,6 @@ const cors = require("cors");
 
 const app = express();
 
-// Connect to MongoDB
-connectDB();
-
 // Middleware
 app.use(express.json());
 
@@ -30,6 +27,17 @@ app.use(
 // Health check route
 app.get("/", (req, res) => {
   res.send("ShopSphere API is running...");
+});
+
+// Ensure MongoDB connects BEFORE any API route runs on Vercel cold starts
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("MongoDB connection error:", error.message);
+    res.status(500).json({ message: "Database connection failed", error: error.message });
+  }
 });
 
 // API Routes
