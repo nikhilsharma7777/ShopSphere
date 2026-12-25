@@ -27,10 +27,20 @@ const Login = () => {
         password,
       });
 
-      const { token, user } = res.data;
+      // Support both { token, user } and { data: { token, user } }
+      const payload = res.data?.data || res.data;
+      const token = payload?.token || payload?.accessToken;
+      const user = payload?.user || payload;
 
-      if (token) localStorage.setItem("token", token);
-      if (user) localStorage.setItem("user", JSON.stringify(user));
+      if (!token) {
+        setError(
+          "Login succeeded, but no auth token was returned by the server.",
+        );
+        return;
+      }
+
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
 
       if (rememberMe) {
         localStorage.setItem("rememberedEmail", email.trim().toLowerCase());
@@ -38,7 +48,8 @@ const Login = () => {
         localStorage.removeItem("rememberedEmail");
       }
 
-      navigate(user?.role === "admin" ? "/admin" : "/");
+      // Force full state hydration across Navbar, ProtectedRoute, and Context on mobile
+      window.location.href = user?.role === "admin" ? "/admin" : "/";
     } catch (err) {
       setError(
         err.response?.data?.message ||
